@@ -36,6 +36,8 @@ export type CliqueCreationValues = {
 type CreateCliqueButtonProps<T extends CliqueCreationValues> = {
     family: CliqueFamily;
     fields?: DialogField<T>[];
+    showStartWithoutPool?: boolean;
+    validate?: (values: T) => Partial<Record<keyof T, string>> | undefined;
     initialValues: (defaultPoolTree: string, resources: CreationOptions['resources']) => Partial<T>;
     onCreate: (values: T) => Promise<unknown>;
 };
@@ -54,6 +56,8 @@ export function getDefaultCreationValues(
 export function CreateCliqueButton<T extends CliqueCreationValues>({
     family,
     fields = [],
+    showStartWithoutPool = false,
+    validate,
     initialValues,
     onCreate,
 }: CreateCliqueButtonProps<T>) {
@@ -93,6 +97,7 @@ export function CreateCliqueButton<T extends CliqueCreationValues>({
                             className={block('create-dialog')}
                             headerProps={{title: i18n('action_create-clique')}}
                             onClose={() => setVisible(false)}
+                            validate={validate}
                             onAdd={(form) => {
                                 const {values} = form.getState();
                                 return onCreate(values)
@@ -194,12 +199,14 @@ export function CreateCliqueButton<T extends CliqueCreationValues>({
                                     name: 'runAfterCreation',
                                     type: 'tumbler',
                                     caption: i18n('action_start-after-creation'),
-                                    visibilityCondition: {
-                                        when: 'pool',
-                                        isActive(value) {
-                                            return Boolean(value);
-                                        },
-                                    },
+                                    visibilityCondition: !showStartWithoutPool
+                                        ? {
+                                              when: 'pool',
+                                              isActive(value) {
+                                                  return Boolean(value);
+                                              },
+                                          }
+                                        : undefined,
                                 },
                                 ...fields,
                                 ...makeErrorFields([error]),

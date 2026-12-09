@@ -171,8 +171,9 @@ interface VCSSettings {
     'global::vcs:path': string;
 }
 
-interface ChytSettings {
+interface CliqueSettings {
     'global::chyt::list_columns': Array<string>;
+    'global::dq::list_columns': Array<string>;
 }
 
 type DashboardSettings = {
@@ -226,7 +227,7 @@ export interface DefaultSettings {
     MENU: MenuSettings;
     ACCOUNTS: AccountsSettings;
     QUERY_TRACKER: QueryTrackerSettings;
-    CHYT: ChytSettings;
+    CHYT: CliqueSettings;
 }
 
 export type DescribedSettings = GlobalSettings &
@@ -241,7 +242,7 @@ export type DescribedSettings = GlobalSettings &
     MenuSettings &
     AccountsSettings &
     QueryTrackerSettings &
-    ChytSettings &
+    CliqueSettings &
     VCSSettings &
     QueryTrackerLastSelectedACOsSettings &
     QueryTrackerUserDefaultACOSettings &

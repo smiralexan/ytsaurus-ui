@@ -47,7 +47,10 @@ export const selectCliqueListFilterCreator = (state: RootState, family: CliqueFa
 export const selectCliqueListFilterState = (state: RootState, family: CliqueFamily) =>
     selectCliqueState(state, family).listFilters.state;
 
-type CliqueListColumns = Exclude<StrawberryListAttributes, 'yt_operation_id'>;
+type CliqueListColumns = Exclude<
+    StrawberryListAttributes,
+    'yt_operation_id' | 'cpu_limit' | 'memory_limit'
+>;
 const CLIQUE_LIST_SELECTABLE_COLUMNS: Record<Exclude<CliqueListColumns, 'health_reason'>, true> = {
     instance_count: true,
     total_cpu: true,

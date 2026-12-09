@@ -1,3 +1,4 @@
+import {withTotalResources} from '../../../containers/cliques/helpers/resources';
 import {type CliqueFamily, getCliqueApi} from '../../../utils/strawberryControllerApi';
 import {cliqueDispatch} from './family';
 import {type ThunkAction} from 'redux-thunk';
@@ -36,7 +37,15 @@ export function cliqueLoad(
             },
         )
             .then((data) => {
-                dispatchFamily({type: CLIQUE_DETAILS.SUCCESS, data: {data: data.result}});
+                dispatchFamily({
+                    type: CLIQUE_DETAILS.SUCCESS,
+                    data: {
+                        data: {
+                            ...data.result,
+                            ctl_attributes: withTotalResources(data.result.ctl_attributes),
+                        },
+                    },
+                });
             })
             .catch((error) => {
                 if (!isCancelled(error)) {

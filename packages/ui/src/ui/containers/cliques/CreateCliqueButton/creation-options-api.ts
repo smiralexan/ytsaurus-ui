@@ -1,15 +1,8 @@
 import {type CancelToken} from 'axios';
+import {cliqueConfigs} from '../../../config/cliques';
 
 import {type CliqueFamily, getCliqueApi} from '../../../utils/strawberryControllerApi';
-import {
-    type CreationOptions,
-    type CreationResourceNames,
-    parseCreationOptions,
-} from './creation-options';
-
-const creationResources: Record<CliqueFamily, CreationResourceNames> = {
-    chyt: {cpu: 'instance_cpu', memory: 'instance_total_memory'},
-};
+import {type CreationOptions, parseCreationOptions} from './creation-options';
 
 export async function loadCreationOptions(
     cluster: string,
@@ -24,5 +17,5 @@ export async function loadCreationOptions(
         return {};
     }
     const {result} = await api('describe_default_options', cluster, {}, requestOptions);
-    return {resources: parseCreationOptions(result, creationResources[family])};
+    return {resources: parseCreationOptions(result, cliqueConfigs[family].creationResources)};
 }

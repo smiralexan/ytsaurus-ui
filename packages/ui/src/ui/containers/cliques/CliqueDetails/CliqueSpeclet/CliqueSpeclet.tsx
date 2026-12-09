@@ -2,6 +2,7 @@ import {useCliquePageDefinition} from '../../clique-context';
 import React from 'react';
 import {useDispatch, useSelector} from '../../../../store/redux-hooks';
 import reduce_ from 'lodash/reduce';
+import isEqual_ from 'lodash/isEqual';
 import cn from 'bem-cn-lite';
 
 import Button from '../../../../components/Button/Button';
@@ -53,7 +54,7 @@ function useSpecletData({
     const dispatch = useDispatch();
     const alias = useSelector((state) => selectCliqueCurrentAlias(state, family));
 
-    React.useMemo(() => {
+    React.useEffect(() => {
         if (alias && !skipLoad) {
             dispatch(cliqueLoadCliqueOptions(family, alias, showTooltipError));
         }
@@ -122,7 +123,7 @@ function CliqueSpecletContent({
                         <YsonDownloadButton
                             value={data}
                             settings={unipikaSettings}
-                            name={`chyt_speclet_${alias}`}
+                            name={`${family}_speclet_${alias}`}
                         />
                     }
                 />
@@ -227,7 +228,6 @@ function CliqueSpecletEditDialog({
                         {},
                     );
 
-                    const {restart_on_speclet_change} = values as any;
                     const initials = reduce_(
                         initialValues,
                         (acc, tabValues) => {
@@ -242,7 +242,7 @@ function CliqueSpecletEditDialog({
                             const {converter} = fieldTypeByName[key];
                             const oldV = converter.fromFieldValue(oldValue);
                             const v = converter.fromFieldValue(value, oldV);
-                            if (v !== oldV) {
+                            if (!isEqual_(v, oldV)) {
                                 if (v !== null && v !== undefined && v !== '') {
                                     acc[key] = v;
                                 } else {
@@ -251,14 +251,17 @@ function CliqueSpecletEditDialog({
                             }
                             return acc;
                         },
-                        {restart_on_speclet_change} as Record<string, unknown>,
+                        {} as Record<string, unknown>,
                     );
 
-                    return dispatch(cliqueEditOptions(family, alias, diff))
+                    return dispatch(cliqueEditOptions(family, alias, diff, data ?? []))
                         .then(() => {
                             setError(undefined);
                         })
-                        .catch((e: any) => setError(e));
+                        .catch((e: YTError) => {
+                            setError(e);
+                            throw e;
+                        });
                 }}
                 fields={fields}
                 initialValues={initialValues}

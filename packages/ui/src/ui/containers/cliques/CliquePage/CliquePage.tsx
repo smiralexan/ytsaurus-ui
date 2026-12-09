@@ -12,7 +12,7 @@ export default function CliquePage() {
     const {family} = useCliquePageDefinition();
     return (
         <div className="elements-main-section">
-            <ErrorBoundary>
+            <ErrorBoundary key={family}>
                 <Switch>
                     <Route path={`/:cluster/${family}/:alias`} component={CliqueDetails} />
                     <Route path={`/:cluster/${family}`} component={CliqueList} />

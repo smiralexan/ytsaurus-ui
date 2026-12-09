@@ -1,3 +1,6 @@
+import {cliqueConfigs} from '../../../config/cliques';
+import {type OptionsGroup} from '../../../containers/Dialog/df-dialog-utils';
+import {selectCliqueCurrentAlias} from '../../selectors/cliques';
 import {type CliqueFamily} from '../../../utils/strawberryControllerApi';
 import {getCliqueApi} from '../../../utils/strawberryControllerApi';
 import {cliqueDispatch} from './family';
@@ -31,27 +34,30 @@ export function cliqueLoadCliqueOptions(
         const isAdmin = selectIsAdmin(state);
         dispatchFamily({type: CLIQUE_OPTIONS.REQUEST, data: {dataAlias: alias}});
 
-        return wrapApiPromiseByToaster(
-            api(
-                'describe_options',
-                cluster,
-                {alias},
-                {
-                    isAdmin,
-                    cancelToken: cancelHelper.removeAllAndGenerateNextToken(),
-                    skipErrorToast: true,
-                },
-            ),
-            {
-                toasterName: `${family}LoadCliqueOptions_` + alias,
-                skipSuccessToast: true,
-                skipErrorToast: !showTooltipError,
-            },
-        )
+        const {prepareOptions} = cliqueConfigs[family];
+        const requestOptions = {
+            isAdmin,
+            cancelToken: cancelHelper.removeAllAndGenerateNextToken(),
+            skipErrorToast: true,
+        };
+        const options = api('describe_options', cluster, {alias}, requestOptions);
+        const speclet = prepareOptions
+            ? api('get_speclet', cluster, {alias}, requestOptions)
+            : undefined;
+        const result = Promise.all([options, speclet]).then(([description, rawSpeclet]) =>
+            prepareOptions
+                ? cancelHelper.wrap(prepareOptions(description.result, rawSpeclet?.result))
+                : description.result,
+        );
+        return wrapApiPromiseByToaster(result, {
+            toasterName: `${family}LoadCliqueOptions_` + alias,
+            skipSuccessToast: true,
+            skipErrorToast: !showTooltipError,
+        })
             .then((data) => {
                 dispatchFamily({
                     type: CLIQUE_OPTIONS.SUCCESS,
-                    data: {data: data.result, dataAlias: alias},
+                    data: {data, dataAlias: alias},
                 });
             })
             .catch((error) => {
@@ -65,13 +71,19 @@ export function cliqueLoadCliqueOptions(
 export function cliqueEditOptions(
     family: CliqueFamily,
     alias: string,
-    options: Record<string, unknown>,
+    changes: Record<string, unknown>,
+    initialOptions: OptionsGroup[],
 ): OptionsThunkAction {
-    return (dispatch, getState) => {
+    return async (dispatch, getState) => {
         const api = getCliqueApi(family);
         const state = getState();
         const cluster = selectCluster(state);
         const isAdmin = selectIsAdmin(state);
+
+        const {prepareOptionChanges} = cliqueConfigs[family];
+        const options = prepareOptionChanges
+            ? await prepareOptionChanges(changes, initialOptions)
+            : changes;
 
         const options_to_remove: Array<string> = [];
         const options_to_set: typeof options = {};
@@ -91,6 +103,12 @@ export function cliqueEditOptions(
             {alias, options_to_set, options_to_remove},
             {isAdmin},
         ).then(() => {
+            if (
+                selectCluster(getState()) !== cluster ||
+                selectCliqueCurrentAlias(getState(), family) !== alias
+            ) {
+                return;
+            }
             dispatch(cliqueLoadCliqueOptions(family, alias));
             dispatch(cliqueLoad(family, alias));
             dispatch(cliqueLoadCliqueSpeclet(family, alias));

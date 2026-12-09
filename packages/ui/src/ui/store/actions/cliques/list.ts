@@ -1,3 +1,5 @@
+import {cliqueConfigs} from '../../../config/cliques';
+import {withTotalResources} from '../../../containers/cliques/helpers/resources';
 import {getCliqueColumnsSetting} from '../../selectors/cliques/family';
 import {cliqueDispatch} from './family';
 import {type ThunkAction} from 'redux-thunk';
@@ -43,18 +45,20 @@ export function cliqueLoadList(family: CliqueFamily, cluster: string): CliqueLis
             ...extraColumns,
         ]);
 
+        const {listResourceAttributes} = cliqueConfigs[family];
+        const attributes = [...attributesSet].flatMap(
+            (name) => listResourceAttributes[name] ?? [name],
+        );
+
         return api(
             'list',
             cluster,
-            {attributes: [...attributesSet]},
+            {attributes: [...new Set(attributes)]},
             {isAdmin, cancelToken: cancelHelper.removeAllAndGenerateNextToken()},
         )
             .then((data) => {
                 const items = data?.result?.map(({$value, $attributes = {}}) => {
-                    return {
-                        alias: $value,
-                        ...$attributes,
-                    };
+                    return {alias: $value, ...withTotalResources($attributes)};
                 });
 
                 dispatchFamily({type: CLIQUE_LIST.SUCCESS, data: {data: {items}}});
