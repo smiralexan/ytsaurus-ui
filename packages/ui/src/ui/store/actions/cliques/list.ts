@@ -21,10 +21,14 @@ import {type SettingsThunkAction, setSettingByKey} from '../settings';
 
 type CliqueListThunkAction<T> = ThunkAction<Promise<T>, RootState, unknown, CliqueListAction>;
 
-const cancelHelper = new CancelHelper();
+const cancelHelpers: Record<CliqueFamily, CancelHelper> = {
+    chyt: new CancelHelper(),
+    dq: new CancelHelper(),
+};
 
 export function cliqueLoadList(family: CliqueFamily, cluster: string): CliqueListThunkAction<void> {
     return (dispatch, getState) => {
+        const cancelHelper = cancelHelpers[family];
         const api = getCliqueApi(family);
         const dispatchFamily = cliqueDispatch<CliqueListAction>(dispatch, family);
         const state = getState();

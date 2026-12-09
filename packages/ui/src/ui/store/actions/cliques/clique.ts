@@ -12,7 +12,10 @@ import CancelHelper, {isCancelled} from '../../../utils/cancel-helper';
 
 type CliqueThunkAction<T = void> = ThunkAction<T, RootState, unknown, CliqueAction>;
 
-const cancelHelper = new CancelHelper();
+const cancelHelpers: Record<CliqueFamily, CancelHelper> = {
+    chyt: new CancelHelper(),
+    dq: new CancelHelper(),
+};
 
 export function cliqueLoad(
     family: CliqueFamily,
@@ -20,6 +23,7 @@ export function cliqueLoad(
     routeCluster?: string,
 ): CliqueThunkAction {
     return (dispatch, getState) => {
+        const cancelHelper = cancelHelpers[family];
         const api = getCliqueApi(family);
         const dispatchFamily = cliqueDispatch<CliqueAction>(dispatch, family);
         dispatchFamily({type: CLIQUE_DETAILS.REQUEST, data: {currentClique: alias}});

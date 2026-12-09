@@ -1,3 +1,5 @@
+import isEqual_ from 'lodash/isEqual';
+import ypath from '../../../common/thor/ypath';
 import {
     type OptionDescription,
     type OptionsGroup,
@@ -130,36 +132,53 @@ export function makeDqOptionChanges(
         return changes;
     }
 
-    const initial = Object.fromEntries(
-        initialOptions.flatMap(({options}) =>
-            options.map(({name, current_value}) => [name, current_value]),
-        ),
-    );
-    const {worker_capacity: changedCapacity, ...result} = changes;
-    const backend = {
-        ...readBackendOptions(
-            Object.hasOwn(changes, 'backend') ? changes.backend : initial.backend,
-        ),
-    };
-    if (Object.hasOwn(backend, 'worker_capacity')) {
-        throw new Error(i18n('error_worker-capacity-use-field'));
+    const {worker_capacity, backend, ...result} = changes;
+    if (Object.hasOwn(changes, 'worker_capacity')) {
+        result['backend/worker_capacity'] = worker_capacity;
     }
-    const workerCapacity = Object.hasOwn(changes, 'worker_capacity')
-        ? changedCapacity
-        : initial.worker_capacity;
-    if (workerCapacity !== undefined) {
-        backend.worker_capacity = workerCapacity;
+    if (Object.hasOwn(changes, 'backend')) {
+        const initialBackend = initialOptions
+            .flatMap(({options}) => options)
+            .find(({name}) => name === 'backend')?.current_value;
+        const updatedBackend = readBackendOptions(backend);
+        if (Object.hasOwn(updatedBackend, 'worker_capacity')) {
+            throw new Error(i18n('error_worker-capacity-use-field'));
+        }
+        // edit_options applies nested paths to the current speclet atomically.
+        // Send only changed fields, preserving concurrent edits to their siblings.
+        const addChanges = (
+            before: Record<string, unknown>,
+            after: Record<string, unknown>,
+            path: string,
+        ) => {
+            for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+                const oldValue = Object.hasOwn(before, key) ? before[key] : undefined;
+                const value = Object.hasOwn(after, key) ? after[key] : undefined;
+                if (isEqual_(oldValue, value)) {
+                    continue;
+                }
+                const optionPath = `${path}/${ypath.YPath.escapeSpecialCharacters(key)}`;
+                if (isMap(oldValue) && isMap(value)) {
+                    addChanges(oldValue, value, optionPath);
+                } else {
+                    result[optionPath] = value;
+                }
+            }
+        };
+        addChanges(readBackendOptions(initialBackend), updatedBackend, 'backend');
     }
-    // edit_options replaces top-level sections, so send all remaining backend overrides.
-    result.backend = Object.keys(backend).length ? backend : undefined;
     return result;
+}
+
+function isMap(value: unknown): value is Record<string, unknown> {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 function readBackendOptions(value: unknown): Record<string, unknown> {
     if (value === undefined || value === null) {
         return {};
     }
-    if (typeof value !== 'object' || Array.isArray(value)) {
+    if (!isMap(value)) {
         throw new Error(i18n('error_backend-map'));
     }
     return {...value};

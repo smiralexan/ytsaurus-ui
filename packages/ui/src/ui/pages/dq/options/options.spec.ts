@@ -75,11 +75,22 @@ it('distinguishes inherited boolean settings from explicit false and true', () =
     if (!option) {
         throw new Error('Runtime data option is missing');
     }
-    const {converter} = descriptionToDialogField(option, {
+    const field = descriptionToDialogField(option, {
         allowEdit: true,
         unipikaSettings: {},
         defaultPoolTree: 'default',
     });
+    expect(field).toMatchObject({
+        type: 'select',
+        extras: {
+            hasClear: true,
+            options: [
+                {value: 'true', content: 'true'},
+                {value: 'false', content: 'false'},
+            ],
+        },
+    });
+    const {converter} = field;
     expect(converter.fromFieldValue(converter.toFieldValue(undefined))).toBeUndefined();
     expect(converter.fromFieldValue(converter.toFieldValue(false))).toBe(false);
     expect(converter.fromFieldValue(converter.toFieldValue(true))).toBe(true);
@@ -123,50 +134,63 @@ it('hides implementation settings even if the controller describes them', () => 
     });
 });
 
-it('updates worker capacity without losing other backend overrides', () => {
+it('updates or clears only worker capacity, preserving concurrent backend edits', () => {
     const backend = {worker_capacity: 12, future_option: {enabled: false, limits: [0, 3]}};
     const initial = makeDqOptionGroups([], {backend});
     expect(makeDqOptionChanges({worker_capacity: 24}, initial)).toEqual({
-        backend: {...backend, worker_capacity: 24},
+        'backend/worker_capacity': 24,
     });
     expect(makeDqOptionChanges({worker_capacity: undefined}, initial)).toEqual({
-        backend: {future_option: backend.future_option},
+        'backend/worker_capacity': undefined,
     });
     expect(backend.worker_capacity).toBe(12);
-    expect(
-        initial.flatMap(({options}) => options).find(({name}) => name === 'worker_capacity')
-            ?.current_value,
-    ).toBe(12);
 });
 
-it('preserves worker capacity when editing or clearing additional backend settings', () => {
-    const initial = makeDqOptionGroups([], {backend: {worker_capacity: 5, old_option: true}});
-    expect(makeDqOptionChanges({backend: {new_option: false}}, initial)).toEqual({
-        backend: {worker_capacity: 5, new_option: false},
+it('edits backend JSON without overwriting capacity or unchanged nested settings', () => {
+    const initial = makeDqOptionGroups([], {
+        backend: {worker_capacity: 5, limits: {cpu: 4, memory: 1024}, old_option: true},
+    });
+    expect(
+        makeDqOptionChanges(
+            {backend: {limits: {cpu: 8, memory: 1024}, new_option: false}},
+            initial,
+        ),
+    ).toEqual({
+        'backend/limits/cpu': 8,
+        'backend/old_option': undefined,
+        'backend/new_option': false,
     });
     expect(makeDqOptionChanges({backend: undefined}, initial)).toEqual({
-        backend: {worker_capacity: 5},
+        'backend/limits': undefined,
+        'backend/old_option': undefined,
     });
     expect(
         makeDqOptionChanges({backend: {new_option: false}, worker_capacity: 10}, initial),
     ).toEqual({
-        backend: {worker_capacity: 10, new_option: false},
-    });
-    expect(makeDqOptionChanges({backend: undefined, worker_capacity: undefined}, initial)).toEqual({
-        backend: undefined,
+        'backend/worker_capacity': 10,
+        'backend/limits': undefined,
+        'backend/old_option': undefined,
+        'backend/new_option': false,
     });
 });
 
-it('adds an explicit capacity and removes the last override to restore controller defaults', () => {
+it('escapes backend keys in nested edits', () => {
+    const initial = makeDqOptionGroups([], {backend: {'a/b': {'@value': false}}});
+    expect(makeDqOptionChanges({backend: {'a/b': {'@value': true}}}, initial)).toEqual({
+        'backend/a\\/b/\\@value': true,
+    });
+});
+
+it('adds explicit capacity and removes its override to restore controller defaults', () => {
     expect(makeDqOptionChanges({worker_capacity: 8}, makeDqOptionGroups([], {}))).toEqual({
-        backend: {worker_capacity: 8},
+        'backend/worker_capacity': 8,
     });
     expect(
         makeDqOptionChanges(
             {worker_capacity: undefined},
             makeDqOptionGroups([], {backend: {worker_capacity: 8}}),
         ),
-    ).toEqual({backend: undefined});
+    ).toEqual({'backend/worker_capacity': undefined});
     expect(makeDqOptionChanges({}, makeDqOptionGroups([], {}))).toEqual({});
 });
 

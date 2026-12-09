@@ -1,6 +1,9 @@
+import {type StrawberryApi} from '../../../utils/strawberryControllerApi';
 import {type DqCreationValues} from './CreateDqCliqueButton';
 
-export function makeDqCreateParams(values: DqCreationValues) {
+export function makeDqCreateParams(
+    values: DqCreationValues,
+): Extract<StrawberryApi, {action: 'create'}>['params'] {
     return {
         alias: values.alias,
         speclet_options: {

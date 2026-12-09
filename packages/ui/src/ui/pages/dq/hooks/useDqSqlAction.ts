@@ -16,7 +16,8 @@ export function useDqSqlAction(openWidget: () => void) {
         (alias: string) => {
             wrapApiPromiseByToaster(
                 ytApiV4Id.get<string>(YTApiId.dqQueryClusterName, {
-                    path: '//sys/@cluster_name',
+                    setup: {proxy: cluster},
+                    parameters: {path: '//sys/@cluster_name'},
                     cancellation: cancelHelper.removeAllAndSave,
                 }),
                 {toasterName: 'dqQueryCluster', skipSuccessToast: true},
@@ -33,6 +34,6 @@ export function useDqSqlAction(openWidget: () => void) {
                 })
                 .catch(() => undefined);
         },
-        [dispatch, openWidget, cancelHelper],
+        [dispatch, openWidget, cancelHelper, cluster],
     );
 }

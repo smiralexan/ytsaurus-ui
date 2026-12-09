@@ -36,6 +36,10 @@ export type StrawberryApi =
                   instance_count: number;
                   instance_cpu?: number;
                   instance_total_memory?: number;
+                  cpu_limit?: number;
+                  memory_limit?: number;
+                  pool_trees?: string[];
+                  backend?: {worker_capacity?: number};
               };
           };
           response: void;

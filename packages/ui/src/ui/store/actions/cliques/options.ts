@@ -19,7 +19,10 @@ import {cliqueLoadCliqueSpeclet} from './speclet';
 
 type OptionsThunkAction = ThunkAction<Promise<void>, RootState, unknown, CliqueOptionsAction>;
 
-const cancelHelper = new CancelHelper();
+const cancelHelpers: Record<CliqueFamily, CancelHelper> = {
+    chyt: new CancelHelper(),
+    dq: new CancelHelper(),
+};
 
 export function cliqueLoadCliqueOptions(
     family: CliqueFamily,
@@ -27,6 +30,7 @@ export function cliqueLoadCliqueOptions(
     showTooltipError?: boolean,
 ): OptionsThunkAction {
     return (dispatch, getState) => {
+        const cancelHelper = cancelHelpers[family];
         const api = getCliqueApi(family);
         const dispatchFamily = cliqueDispatch<CliqueOptionsAction>(dispatch, family);
         const state = getState();
