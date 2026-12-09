@@ -1,5 +1,24 @@
 # Changelog
 
+## [3.38.0](https://github.com/ytsaurus/ytsaurus-ui/compare/ui-v3.37.0...ui-v3.38.0) (2026-12-09)
+
+
+### Features
+
+* **Flow:** show dynamic spec patch authors and revisions [YTFRONT-6091] ([3e5b830](https://github.com/ytsaurus/ytsaurus-ui/commit/3e5b8309817c0f00cc980de57cb8611b3be8afd1))
+* **Flow:** show only author and comment in patch blame [YTFRONT-6091] ([c55cfca](https://github.com/ytsaurus/ytsaurus-ui/commit/c55cfca6d413642dc80ed183eaa74cbeb3f64005))
+* **Flow:** show the patch build commit above its revision [YTFRONT-6091] ([88102be](https://github.com/ytsaurus/ytsaurus-ui/commit/88102becf45fcffd86e750090372732b5433dfef))
+
+
+### Bug Fixes
+
+* **Cliques:** decouple shared UI from CHYT [YTFRONT-6150] ([5795a4d](https://github.com/ytsaurus/ytsaurus-ui/commit/5795a4de636eb0b27d2cda66293c8a6329b23f5d))
+* **Flow:** align patch table values with column headers [YTFRONT-6091] ([6a37fba](https://github.com/ytsaurus/ytsaurus-ui/commit/6a37fbaf23eee4551a9030a46d294673b704c761))
+* **Flow:** preserve revision links supplied by the backend [YTFRONT-6091] ([260ce7c](https://github.com/ytsaurus/ytsaurus-ui/commit/260ce7cd81daed99dff39b09a0a32cac7d6cad7c))
+* **Flow:** read patch revisions from server URLs [YTFRONT-6091] ([adaa291](https://github.com/ytsaurus/ytsaurus-ui/commit/adaa291de5cc1a886034b0998bdd800fcc1c82f8))
+* **Flow:** rename the patch build column to Revision [YTFRONT-6091] ([8739f58](https://github.com/ytsaurus/ytsaurus-ui/commit/8739f58b176e594ab3e1647acccef3b8fa9db0e5))
+* **Flow:** validate dynamic spec patch build links [YTFRONT-6091] ([a2ac293](https://github.com/ytsaurus/ytsaurus-ui/commit/a2ac2934ffc3e56da2a4f5fa1609dfecb3500ecf))
+
 ## [3.37.0](https://github.com/ytsaurus/ytsaurus-ui/compare/ui-v3.36.1...ui-v3.37.0) (2026-12-09)
 
 
