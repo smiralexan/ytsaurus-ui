@@ -1,4 +1,4 @@
-import {selectCliqueColumnsSetting, selectCliqueFamily} from '../../selectors/cliques/family';
+import {getCliqueColumnsSetting} from '../../selectors/cliques/family';
 import {cliqueDispatch} from './family';
 import {type ThunkAction} from 'redux-thunk';
 
@@ -21,14 +21,13 @@ type CliqueListThunkAction<T> = ThunkAction<Promise<T>, RootState, unknown, Cliq
 
 const cancelHelper = new CancelHelper();
 
-export function cliqueLoadList(cluster: string): CliqueListThunkAction<void> {
+export function cliqueLoadList(family: CliqueFamily, cluster: string): CliqueListThunkAction<void> {
     return (dispatch, getState) => {
-        const family = selectCliqueFamily(getState());
         const api = getCliqueApi(family);
         const dispatchFamily = cliqueDispatch<CliqueListAction>(dispatch, family);
         const state = getState();
         const isAdmin = selectIsAdmin(state);
-        const columns = selectCliqueListVisibleColumns(state);
+        const columns = selectCliqueListVisibleColumns(state, family);
 
         dispatchFamily({type: CLIQUE_LIST.REQUEST});
 
@@ -73,11 +72,8 @@ export function refreshCliqueList(
     family: CliqueFamily,
 ): CliqueListThunkAction<void> {
     return async (dispatch, getState) => {
-        if (
-            getState().global.paramsCluster === cluster &&
-            selectCliqueFamily(getState()) === family
-        ) {
-            await dispatch(cliqueLoadList(cluster));
+        if (getState().global.paramsCluster === cluster) {
+            await dispatch(cliqueLoadList(family, cluster));
         }
     };
 }
@@ -86,13 +82,13 @@ export function cliqueListAction<
     T extends StrawberryApi['action'],
     ApiItem extends StrawberryApi & {action: T} = StrawberryApi & {action: T},
 >(
+    family: CliqueFamily,
     cluster: string,
     action: T,
     params: ApiItem['params'],
-    {skipLoadList, family: requestedFamily}: {skipLoadList?: boolean; family?: CliqueFamily} = {},
+    {skipLoadList}: {skipLoadList?: boolean} = {},
 ): CliqueListThunkAction<ApiItem['response']> {
     return (dispatch, getState) => {
-        const family = requestedFamily ?? selectCliqueFamily(getState());
         const api = getCliqueApi(family);
         const state = getState();
         const isAdmin = selectIsAdmin(state);
@@ -107,15 +103,13 @@ export function cliqueListAction<
 }
 
 export function cliqueSetVisibleColumns(
+    family: CliqueFamily,
     cluster: string,
     columns: Array<string>,
 ): SettingsThunkAction {
-    return (dispatch, getState) => {
-        const family = selectCliqueFamily(getState());
-        return dispatch(setSettingByKey(selectCliqueColumnsSetting(getState()), columns)).then(
-            () => {
-                dispatch(refreshCliqueList(cluster, family));
-            },
-        );
+    return (dispatch) => {
+        return dispatch(setSettingByKey(getCliqueColumnsSetting(family), columns)).then(() => {
+            dispatch(refreshCliqueList(cluster, family));
+        });
     };
 }

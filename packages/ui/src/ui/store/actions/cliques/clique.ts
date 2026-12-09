@@ -1,5 +1,4 @@
 import {type CliqueFamily, getCliqueApi} from '../../../utils/strawberryControllerApi';
-import {selectCliqueFamily} from '../../selectors/cliques/family';
 import {cliqueDispatch} from './family';
 import {type ThunkAction} from 'redux-thunk';
 
@@ -14,9 +13,12 @@ type CliqueThunkAction<T = void> = ThunkAction<T, RootState, unknown, CliqueActi
 
 const cancelHelper = new CancelHelper();
 
-export function cliqueLoad(alias: string, routeCluster?: string): CliqueThunkAction {
+export function cliqueLoad(
+    family: CliqueFamily,
+    alias: string,
+    routeCluster?: string,
+): CliqueThunkAction {
     return (dispatch, getState) => {
-        const family = selectCliqueFamily(getState());
         const api = getCliqueApi(family);
         const dispatchFamily = cliqueDispatch<CliqueAction>(dispatch, family);
         dispatchFamily({type: CLIQUE_DETAILS.REQUEST, data: {currentClique: alias}});

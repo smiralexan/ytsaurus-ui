@@ -38,13 +38,18 @@ export const selectIsActiveAccountInFavourites = createSelector(
     prepareIsInFavourites,
 );
 
+/**
+ * @type {(state: import('../reducers').RootState, family: import('../../utils/strawberryControllerApi').CliqueFamily) => ReturnType<typeof selectGetSetting>}
+ */
+const selectCliqueGetSetting = (state) => selectGetSetting(state);
+
 export const selectFavouriteCliques = createSelector(
-    [selectGetSetting, selectCliqueNS],
+    [selectCliqueGetSetting, selectCliqueNS],
     prepareFavourites,
 );
 
 export const selectLastVisitedCliques = createSelector(
-    [selectGetSetting, selectCliqueNS],
+    [selectCliqueGetSetting, selectCliqueNS],
     prepareLastVisited,
 );
 

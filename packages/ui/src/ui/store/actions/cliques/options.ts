@@ -1,5 +1,5 @@
+import {type CliqueFamily} from '../../../utils/strawberryControllerApi';
 import {getCliqueApi} from '../../../utils/strawberryControllerApi';
-import {selectCliqueFamily} from '../../selectors/cliques/family';
 import {cliqueDispatch} from './family';
 import {type ThunkAction} from 'redux-thunk';
 
@@ -19,11 +19,11 @@ type OptionsThunkAction = ThunkAction<Promise<void>, RootState, unknown, CliqueO
 const cancelHelper = new CancelHelper();
 
 export function cliqueLoadCliqueOptions(
+    family: CliqueFamily,
     alias: string,
     showTooltipError?: boolean,
 ): OptionsThunkAction {
     return (dispatch, getState) => {
-        const family = selectCliqueFamily(getState());
         const api = getCliqueApi(family);
         const dispatchFamily = cliqueDispatch<CliqueOptionsAction>(dispatch, family);
         const state = getState();
@@ -63,11 +63,11 @@ export function cliqueLoadCliqueOptions(
 }
 
 export function cliqueEditOptions(
+    family: CliqueFamily,
     alias: string,
     options: Record<string, unknown>,
 ): OptionsThunkAction {
     return (dispatch, getState) => {
-        const family = selectCliqueFamily(getState());
         const api = getCliqueApi(family);
         const state = getState();
         const cluster = selectCluster(state);
@@ -91,9 +91,9 @@ export function cliqueEditOptions(
             {alias, options_to_set, options_to_remove},
             {isAdmin},
         ).then(() => {
-            dispatch(cliqueLoadCliqueOptions(alias));
-            dispatch(cliqueLoad(alias));
-            dispatch(cliqueLoadCliqueSpeclet(alias));
+            dispatch(cliqueLoadCliqueOptions(family, alias));
+            dispatch(cliqueLoad(family, alias));
+            dispatch(cliqueLoadCliqueSpeclet(family, alias));
         });
     };
 }
